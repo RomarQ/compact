@@ -17,6 +17,8 @@
 
 (define (save-analyzed-ir ir proof-circuit-name*)
   (let ([op (get-target-port 'analyzed-ir.sexp)])
-    (parameterize ([print-brackets #f])
+    ;; A block local's name is a gensym. Print its plain name: the number that
+    ;; each identifier prints with keeps two locals of one name apart.
+    (parameterize ([print-brackets #f] [print-gensym #f])
       (pretty-print (extract-analyzed-ir ir proof-circuit-name*) op)))
   ir)

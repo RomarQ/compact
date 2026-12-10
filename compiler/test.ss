@@ -87744,6 +87744,67 @@ groups than for single tests.
          "          (popeq (cached #t) (result (void))))))))"
          ))
      ))
+  (test-group
+    ((create-file "testfile.compact"
+       '(
+         "pragma language_version >= 0.23;"
+         "import CompactStandardLibrary;"
+         ""
+         "export ledger out: Field;"
+         ""
+         "export circuit twice(a: Field): [] {"
+         "  {"
+         "    const t = a;"
+         "    out = disclose(t);"
+         "  }"
+         "  {"
+         "    const t = a + 1;"
+         "    out = disclose(t);"
+         "  }"
+         "}"
+         ))
+     (output-file "compiler/testdir/testfile/compiler/analyzed-ir.sexp"
+       `(
+         ,@(analyzed-ir-header)
+         "  (exports (out . %out.1) (twice . %twice.2)) (contract-types)"
+         "  (kernel-declaration (%kernel.6 () (exported #f) (Kernel)))"
+         "  (public-ledger-declaration"
+         "    (public-ledger-array"
+         "      (%out.1"
+         "        (0)"
+         "        (exported #t)"
+         "        (__compact_Cell (tfield (field-native)))))"
+         "    (constructor () (tuple)))"
+         "  (circuit %twice.2 (exported #t) (pure #f) (proof #t)"
+         "    ((%a.3 (tfield (field-native)))) (ttuple)"
+         "    (seq (let* (((%t.4 (tfield (field-native))) (var-ref %a.3)))"
+         "           (public-ledger %out.1 write (0) write (ttuple)"
+         "             (instructions"
+         "               (push (storage #f) (value (state-value cell (align 0 1))))"
+         "               (push"
+         "                 (storage #t)"
+         "                 (value (state-value cell (var-ref %t.4))))"
+         "               (ins (cached #f) (n 1)))"
+         "             (var-ref %t.4)))"
+         "         (let* (((%t.5 (tfield (field-native))) (+ (tfield"
+         "                                                     (field-native))"
+         "                                                   (var-ref %a.3)"
+         "                                                   (safe-cast"
+         "                                                     (tfield"
+         "                                                       (field-native))"
+         "                                                     (tunsigned 1)"
+         "                                                     '1))))"
+         "           (public-ledger %out.1 write (0) write (ttuple)"
+         "             (instructions"
+         "               (push (storage #f) (value (state-value cell (align 0 1))))"
+         "               (push"
+         "                 (storage #t)"
+         "                 (value (state-value cell (var-ref %t.5))))"
+         "               (ins (cached #f) (n 1)))"
+         "             (var-ref %t.5)))"
+         "         (return (tuple)))))"
+         ))
+     ))
 )
 
 (run-javascript)
