@@ -60,7 +60,6 @@
            [(VMvalue->int x) `(value->int ,(vm-value->sexp x))]
            ;; These operands are IR types, so expression serialization does not apply.
            [(VMnull x) `(null ,(Type x))]
-           [(VMmax-sizeof x) `(max-sizeof ,(Type x))]
            [(VMleaf-hash x) `(leaf-hash ,(vm-value->sexp x))]
            [(VMcoin-commit coin recipient)
             `(coin-commit ,(vm-value->sexp coin) ,(vm-value->sexp recipient))]
@@ -100,7 +99,7 @@
         '()
         vminstr*))
 
-    (define (expand-ops src path-elt* adt-formal* adt-arg* var-name* expr* result-type vm-code)
+    (define (expand-ops src path-elt* adt-formal* adt-arg* popeq-name* popeq-type* var-name* expr* result-type vm-code)
       (instructions->sexp
         (expand-vm-code src
           (map (lambda (pe)
@@ -110,7 +109,8 @@
                path-elt*)
           #f
           (cons (cons 'result_type result-type)
-            (append (map cons adt-formal* adt-arg*)
+            (append (map cons popeq-name* popeq-type*)
+                    (map cons adt-formal* adt-arg*)
                     (map (lambda (vn ex) (cons (id-sym vn) (Expr ex))) var-name* expr*)))
           (vm-code-code vm-code)))))
 
@@ -208,7 +208,8 @@
                 (vm-code-code vm-code)))))]
     [(public-ledger ,src ,ledger-field-name ,sugar (,path-elt* ...) ,src^ ,adt-op ,expr* ...)
      (nanopass-case (Lloweredemit ADT-Op) adt-op
-       [(,ledger-op ,op-class (,adt-name (,adt-formal* ,adt-arg*) ...) ((,var-name* ,type*) ...) ,type ,vm-code)
+       [(,ledger-op ,op-class (,adt-name (,adt-formal* ,adt-arg*) ...) ((,var-name* ,type*) ...) ,type
+          ((,popeq-name* ,popeq-type*) ...) ,vm-code)
         `(public-ledger ,(id->sym ledger-field-name)
            ,(OpClass op-class)
            ,(map (lambda (pe)
@@ -218,7 +219,7 @@
                  path-elt*)
            ,ledger-op
            ,(Type type)
-           (instructions ,@(expand-ops src path-elt* adt-formal* adt-arg* var-name* expr* type vm-code))
+           (instructions ,@(expand-ops src path-elt* adt-formal* adt-arg* popeq-name* popeq-type* var-name* expr* type vm-code))
            ,@(map Expr expr*))])]
     [(return ,src ,expr) `(return ,(Expr expr))]
     [else (fail "expression" (unparse-Lloweredemit expr))])
