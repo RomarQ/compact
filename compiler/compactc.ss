@@ -52,6 +52,13 @@ The following flags, if present, affect the compiler's behavior as follows:
     is the version of the Compact runtime JavaScript package that is used by
     generated contract code.
 
+  --feature-ledger-10 causes the compiler to generate code for ledger 10,
+    overriding the default (ledger 9).  The generated contract code imports
+    the compact-runtime-v2 package rather than compact-runtime-v1, its circuits
+    are ZKIR version 4 rather than version 3, and its proving keys are created
+    by zkir-v4 rather than zkir-v3.  Given with --ledger-version or
+    --runtime-version, in either order, it selects the ledger 10 version.
+
   --vscode causes error messages to be printed on a single line so they are
     rendered properly within the VS Code extension for Compact.
 
@@ -93,20 +100,22 @@ The following flags, if present, affect the compiler's behavior as follows:
 (usage "<flag> ... <source-pathname> <target-directory-pathname>")
 
 ;; The first of these flags on the command line is the one that acts, but a flag
-;; action runs as that flag is parsed -- before a later --verbose has been seen --
-;; so each one records itself here instead and the clause body prints.
+;; action runs as that flag is parsed -- before a later --verbose or
+;; --feature-ledger-10 has been seen -- so each one records itself here instead and
+;; the clause body prints.
 (define first-exit-flag #f)
 
 (define (exit-flag! which)
   (unless first-exit-flag (set! first-exit-flag which)))
 
-(define (print-exit-flag verbose?)
-  (case first-exit-flag
-    [(help) (print-help)]
-    [(version) (print-compiler-version verbose?)]
-    [(language-version) (print-language-version)]
-    [(ledger-version) (print-ledger-version)]
-    [(runtime-version) (print-runtime-version)]))
+(define (print-exit-flag verbose? feature-ledger-10?)
+  (parameterize ([feature-ledger-10 feature-ledger-10?])
+    (case first-exit-flag
+      [(help) (print-help)]
+      [(version) (print-compiler-version verbose?)]
+      [(language-version) (print-language-version)]
+      [(ledger-version) (print-ledger-version)]
+      [(runtime-version) (print-runtime-version)])))
 
 (parameterize ([reset-handler abort])
   (command-line-case (command-line)
@@ -125,11 +134,12 @@ The following flags, if present, affect the compiler's behavior as follows:
              [(--compact-path) (string search-list)]
              [(--trace-search)]
              [(--trace-passes)]
-             [(--analyzed-ir)])
+             [(--analyzed-ir)]
+             [(--feature-ledger-10)])
       (string source-pathname)
       (string target-directory-pathname))
      (when first-exit-flag
-       (print-exit-flag ?--verbose)
+       (print-exit-flag ?--verbose ?--feature-ledger-10)
        (exit))
      (check-pathname source-pathname)
      (check-pathname target-directory-pathname)
@@ -137,6 +147,7 @@ The following flags, if present, affect the compiler's behavior as follows:
                     [skip-zk ?--skip-zk]
                     [no-communications-commitment ?--no-communications-commitment]
                     [write-analyzed-ir ?--analyzed-ir]
+                    [feature-ledger-10 ?--feature-ledger-10]
                     [compact-path (if ?--compact-path (split-search-path search-list) (compact-path))]
                     [trace-search ?--trace-search])
        (when source-root (register-source-root! source-root))
@@ -147,8 +158,9 @@ The following flags, if present, affect the compiler's behavior as follows:
              [(--language-version) $ (exit-flag! 'language-version)]
              [(--ledger-version) $ (exit-flag! 'ledger-version)]
              [(--runtime-version) $ (exit-flag! 'runtime-version)]
-             [(--verbose)])
+             [(--verbose)]
+             [(--feature-ledger-10)])
       (string arg) ...)
      (unless first-exit-flag (print-usage #t) (exit 1))
-     (print-exit-flag ?--verbose)
+     (print-exit-flag ?--verbose ?--feature-ledger-10)
      (exit)]))

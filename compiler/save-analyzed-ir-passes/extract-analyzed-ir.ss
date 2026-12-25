@@ -197,6 +197,13 @@
     [(contract-call ,src ,elt-name (,expr ,type) ,expr* ...)
      `(contract-call ,elt-name (,(Expr expr) ,(Type type))
         ,@(map Expr expr*))]
+    ;; The version is #f only for the payload of an emit, which carries no version bytes.
+    [(serialize ,src ,version ,len ,type ,expr)
+     (if version
+         `(serialize ,@(bytevector->u8-list version) ,len ,(Type type) ,(Expr expr))
+         `(serialize-raw ,len ,(Type type) ,(Expr expr)))]
+    [(deserialize ,src ,version ,len ,type ,expr)
+     `(deserialize ,@(bytevector->u8-list version) ,len ,(Type type) ,(Expr expr))]
     [(emit ,src ,event-version ,event-tag ,len ,expr ,vm-code)
      `(emit ,event-version ,event-tag ,len ,(Expr expr)
         (instructions
@@ -283,7 +290,8 @@
      `(analyzed-ir
         (compiler-version ,compiler-version-string)
         (language-version ,language-version-string)
-        (runtime-version ,runtime-version-string)
+        (runtime-version ,(target-runtime-version (current-target)))
+        (target ,(target-name (current-target)))
         (exports ,@(map (lambda (en n) `(,en . ,(id->sym n))) export-name* name*))
         (contract-types ,@(map Type contract-type*))
         ,@(map (lambda (pelt) (Pelt pelt proof-id*)) pelt*)))])

@@ -24,7 +24,7 @@
           (vm)
           (compiler-version)
           (language-version)
-          (runtime-version)
+          (target)
           (pass-helpers))
 
   (include "save-analyzed-ir-passes/extract-analyzed-ir.ss")

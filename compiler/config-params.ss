@@ -40,4 +40,6 @@
   (export-parameter trace-search #f)
 
   (export-parameter write-analyzed-ir #f)
+  ; feature flags
+  (export-parameter feature-ledger-10 #f)
 )
